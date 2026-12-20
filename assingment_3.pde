@@ -1,121 +1,130 @@
-PFont cardFont;
+PFont font;
 ArrayList<Word> words = new ArrayList<Word>();
-float fontSize = 32;
-float margin = 60;
-float lineHeight = 48;
 
 void setup() {
   size(800, 500);
-  cardFont = createFont("SansSerif", fontSize);
-  textFont(cardFont);
-  textAlign(LEFT, BASELINE);
+  font = createFont("SansSerif", 32);
+  textFont(font);
   
-  loadGreeting("greeting.txt");
+  loadText();
 }
 
 void draw() {
-  background(25, 28, 38);
+  // Outer red border
+  background(200, 20, 20);
   
-  // Card border
-  noFill();
-  stroke(255, 200, 100, 120);
-  strokeWeight(2);
-  rect(25, 25, width - 50, height - 50, 12);
+  // Middle green square
+  fill(20, 120, 45);
+  noStroke();
+  rect(25, 25, width - 50, height - 50);
   
-  for (Word w : words) {
-    w.update();
-    w.display();
+  // Inner white square
+  fill(255);
+  rect(45, 45, width - 90, height - 90);
+  
+  // Move and draw every word
+  for (int i = 0; i < words.size(); i++) {
+    Word w = words.get(i);
+    w.move();
+    w.drawWord();
   }
 }
 
-void loadGreeting(String filename) {
-  words.clear();
-  String[] lines = loadStrings(filename);
+void loadText() {
+  String[] lines = loadStrings("greeting.txt");
   
-  // Auto-create greeting.txt if it doesn't exist yet
+  // Make greeting.txt automatically if it is missing
   if (lines == null) {
-    lines = new String[] {
-      "Happy Holidays!",
-      "Wishing you a great year ahead,",
-      "full of good times and zero bugs.",
-      "- Denis"
-    };
-    saveStrings(filename, lines);
+    lines = new String[4];
+    lines[0] = "Happy Holidays!";
+    lines[1] = "Wishing you a great year ahead,";
+    lines[2] = "full of good times and zero bugs.";
+    lines[3] = "- Denis";
+    saveStrings("greeting.txt", lines);
   }
   
-  float currentY = margin + fontSize + 40;
-  float spaceWidth = textWidth(" ");
+  float x = 75;
+  float y = 130;
+  float space = textWidth(" ");
   
-  for (String line : lines) {
-    String[] tokens = splitTokens(line, " ");
-    float currentX = margin;
+  for (int i = 0; i < lines.length; i++) {
+    String[] lineWords = split(lines[i], ' ');
+    x = 75;
     
-    for (String t : tokens) {
-      float wordWidth = textWidth(t);
+    for (int j = 0; j < lineWords.length; j++) {
+      String wText = lineWords[j];
+      float wWidth = textWidth(wText);
       
-      if (currentX + wordWidth > width - margin) {
-        currentX = margin;
-        currentY += lineHeight;
+      // Go to next line if the word is too wide
+      if (x + wWidth > width - 75) {
+        x = 75;
+        y = y + 45;
       }
       
-      words.add(new Word(t, currentX, currentY));
-      currentX += wordWidth + spaceWidth;
+      words.add(new Word(wText, x, y));
+      x = x + wWidth + space;
     }
-    currentY += lineHeight;
+    
+    y = y + 45; // Next line
   }
 }
 
 void mousePressed() {
-  for (Word w : words) {
-    w.scatter();
+  for (int i = 0; i < words.size(); i++) {
+    words.get(i).scatter();
   }
 }
 
 class Word {
   ArrayList<Letter> letters = new ArrayList<Letter>();
   
-  Word(String textStr, float startX, float startY) {
-    float xOffset = startX;
-    for (int i = 0; i < textStr.length(); i++) {
-      char c = textStr.charAt(i);
-      letters.add(new Letter(c, xOffset, startY));
-      xOffset += textWidth(c);
+  Word(String wordText, float startX, float startY) {
+    float x = startX;
+    for (int i = 0; i < wordText.length(); i++) {
+      char c = wordText.charAt(i);
+      letters.add(new Letter(c, x, startY));
+      x = x + textWidth(c);
     }
   }
   
-  void update() {
-    for (Letter l : letters) {
-      l.update();
+  void move() {
+    for (int i = 0; i < letters.size(); i++) {
+      letters.get(i).move();
     }
   }
   
-  void display() {
-    for (Letter l : letters) {
-      l.display();
+  void drawWord() {
+    for (int i = 0; i < letters.size(); i++) {
+      letters.get(i).drawLetter();
     }
   }
   
   void scatter() {
-    for (Letter l : letters) {
-      l.scatter();
+    for (int i = 0; i < letters.size(); i++) {
+      letters.get(i).scatter();
     }
   }
 }
 
 class Letter {
   char c;
-  float targetX, targetY;
   float x, y;
+  float targetX, targetY;
   float angle;
-  float speed;
   color col;
   
-  Letter(char c, float targetX, float targetY) {
-    this.c = c;
-    this.targetX = targetX;
-    this.targetY = targetY;
-    this.speed = random(0.04, 0.09);
-    this.col = color(255, random(210, 255), random(170, 230));
+  Letter(char letterChar, float tx, float ty) {
+    c = letterChar;
+    targetX = tx;
+    targetY = ty;
+    
+    // Pick red or green
+    if (random(1) < 0.5) {
+      col = color(190, 20, 20);
+    } else {
+      col = color(20, 120, 45);
+    }
+    
     scatter();
   }
   
@@ -125,18 +134,18 @@ class Letter {
     angle = random(-TWO_PI, TWO_PI);
   }
   
-  void update() {
-    x = lerp(x, targetX, speed);
-    y = lerp(y, targetY, speed);
-    angle = lerp(angle, 0, speed);
+  void move() {
+    // Move 8% closer to the target position each frame
+    x = x + (targetX - x) * 0.08;
+    y = y + (targetY - y) * 0.08;
+    angle = angle + (0 - angle) * 0.08;
   }
   
-  void display() {
+  void drawLetter() {
     pushMatrix();
     translate(x, y);
     rotate(angle);
     fill(col);
-    noStroke();
     text(c, 0, 0);
     popMatrix();
   }
